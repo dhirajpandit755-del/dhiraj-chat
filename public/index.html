@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#075E54">
+<title>Chat</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%2325D366'/><path d='M10 22l1.2-3.6A7 7 0 1 1 14 21z' fill='white'/></svg>">
+<style>
+  :root{
+    --green:#075E54; --green2:#128C7E; --accent:#25D366; --mine:#D9FDD3; --theirs:#fff;
+    --bg:#EFEAE2; --text:#111B21; --muted:#667781; --line:#E9EDEF;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text);background:#DADBD3}
+  body{display:flex;justify-content:center}
+  .app{width:100%;max-width:900px;height:100dvh;display:flex;flex-direction:column;background:var(--bg);position:relative;box-shadow:0 0 20px rgba(0,0,0,.08)}
+  @media (min-width:920px){ body{padding:20px 0} .app{height:calc(100dvh - 40px);border-radius:4px;overflow:hidden} }
+
+  /* screens */
+  .screen{display:none;flex:1;flex-direction:column;min-height:0}
+  .screen.on{display:flex}
+
+  /* welcome / name card */
+  .center{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(var(--green) 0 160px, var(--bg) 160px)}
+  .card{background:#fff;border-radius:12px;padding:28px 24px;width:100%;max-width:380px;box-shadow:0 2px 12px rgba(0,0,0,.12);text-align:center}
+  .logo{width:64px;height:64px;border-radius:50%;background:var(--accent);display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px}
+  .card h1{font-size:22px;margin:4px 0 6px;font-weight:600}
+  .card p{color:var(--muted);margin:0 0 20px;font-size:15px;line-height:1.4}
+  .card input{width:100%;padding:13px 14px;font-size:16px;border:1px solid #ccd3d6;border-radius:8px;margin-bottom:12px;outline:none}
+  .card input:focus{border-color:var(--green2)}
+  .btn{width:100%;padding:13px;font-size:16px;font-weight:600;border:0;border-radius:24px;background:var(--green2);color:#fff;cursor:pointer}
+  .btn:active{background:var(--green)}
+  .btn.ghost{background:#fff;color:var(--green2);border:1px solid var(--green2);margin-top:10px}
+  .err{color:#c0392b;font-size:14px;min-height:18px;margin-top:8px}
+
+  /* header */
+  header{background:var(--green);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 12px;padding-top:max(10px, env(safe-area-inset-top));min-height:60px;flex-shrink:0}
+  .avatar{width:40px;height:40px;border-radius:50%;background:#DFE5E7;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0}
+  header .avatar{background:#2a8f84}
+  .hinfo{flex:1;min-width:0}
+  .hname{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hsub{font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .iconbtn{background:none;border:0;color:#fff;padding:8px;border-radius:50%;cursor:pointer;display:flex}
+  .iconbtn:active{background:rgba(255,255,255,.15)}
+
+  /* messages */
+  #messages{flex:1;overflow-y:auto;padding:12px 4% 8px;min-height:0;
+    background-color:var(--bg);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='%23d8d0c4' fill-opacity='.35'%3E%3Ccircle cx='10' cy='10' r='2'/%3E%3Ccircle cx='50' cy='30' r='1.5'/%3E%3Cpath d='M30 60l4-6 4 6z'/%3E%3Crect x='62' y='62' width='5' height='5' rx='1'/%3E%3C/g%3E%3C/svg%3E")}
+  .row{display:flex;margin:2px 0}
+  .row.mine{justify-content:flex-end}
+  .row.gap{margin-top:10px}
+  .bubble{position:relative;max-width:min(78%,520px);padding:6px 8px 8px 9px;border-radius:8px;background:var(--theirs);box-shadow:0 1px .5px rgba(11,20,26,.13);font-size:15px;line-height:1.35;word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap}
+  .mine .bubble{background:var(--mine)}
+  .row.gap .bubble.tail{border-top-left-radius:0}
+  .row.gap.mine .bubble.tail{border-top-left-radius:8px;border-top-right-radius:0}
+  .row.gap .bubble.tail::before{content:"";position:absolute;top:0;left:-8px;border-top:0 solid transparent;border-right:8px solid var(--theirs);border-bottom:10px solid transparent}
+  .row.gap.mine .bubble.tail::before{left:auto;right:-8px;border-right:0;border-left:8px solid var(--mine)}
+  .who{font-size:13px;font-weight:600;margin-bottom:2px}
+  .meta{float:right;font-size:11px;color:var(--muted);margin:8px 0 -4px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+  .tick{width:16px;height:11px}
+  .pending .tick{opacity:.4}
+  .system{display:flex;justify-content:center;margin:8px 0}
+  .system span{background:#FFF5C4;color:#54656F;font-size:12.5px;padding:5px 12px;border-radius:8px;box-shadow:0 1px .5px rgba(11,20,26,.1);text-align:center}
+  .day span{background:#fff;color:#54656F}
+  .notice span{background:#FFEECD}
+
+  /* composer */
+  footer{display:flex;align-items:flex-end;gap:8px;padding:6px 8px;padding-bottom:max(6px, env(safe-area-inset-bottom));background:transparent;flex-shrink:0}
+  .inputwrap{flex:1;background:#fff;border-radius:24px;display:flex;align-items:flex-end;padding:4px 6px 4px 16px;box-shadow:0 1px .5px rgba(11,20,26,.13)}
+  #input{flex:1;border:0;outline:none;resize:none;font:inherit;font-size:16px;line-height:22px;max-height:120px;padding:8px 0;background:transparent}
+  #send{width:48px;height:48px;border-radius:50%;border:0;background:var(--green2);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+  #send:disabled{opacity:.6}
+  #send:active{background:var(--green)}
+
+  /* connection banner & share panel */
+  #conn{display:none;background:#FFF3C4;color:#54656F;text-align:center;font-size:13px;padding:5px}
+  #conn.on{display:block}
+  .sheet{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+  .sheet.on{display:flex}
+  .sheet .panel{background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:22px 20px max(22px, env(safe-area-inset-bottom))}
+  @media (min-width:600px){ .sheet{align-items:center} .sheet .panel{border-radius:12px} }
+  .panel h2{margin:0 0 6px;font-size:18px}
+  .panel p{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.4}
+  .linkbox{display:flex;gap:8px;margin-bottom:14px}
+  .linkbox input{flex:1;min-width:0;padding:11px;border:1px solid #ccd3d6;border-radius:8px;font-size:14px;color:var(--text);background:#F7F8FA}
+  .linkbox button{padding:0 16px;border:0;border-radius:8px;background:var(--green2);color:#fff;font-weight:600;cursor:pointer}
+  .people{list-style:none;padding:0;margin:0 0 16px;max-height:40vh;overflow:auto}
+  .people li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .people .avatar{width:34px;height:34px;font-size:14px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:auto}
+  .typing{color:#B8F5D0 !important;opacity:1 !important}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Create a chat -->
+  <section class="screen" id="s-create">
+    <div class="center">
+      <div class="card">
+        <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg></div>
+        <h1>Start a chat</h1>
+        <p>Create a chat room, then send the link to your friends. They just open it and pick a name.</p>
+        <input id="c-room" maxlength="60" placeholder="Chat name (e.g. Friends)" autocomplete="off">
+        <input id="c-name" maxlength="30" placeholder="Your name" autocomplete="off">
+        <button class="btn" id="c-go">Create chat</button>
+        <div class="err" id="c-err"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Join by link -->
+  <section class="screen" id="s-join">
+    <div class="center">
+      <div class="card">
+        <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0h-1a4.2 4.2 0 0 1 2 3.5V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg></div>
+        <h1 id="j-title">Join chat</h1>
+        <p>You've been invited. Pick a name so others know who you are.</p>
+        <input id="j-name" maxlength="30" placeholder="Your name" autocomplete="off">
+        <button class="btn" id="j-go">Join</button>
+        <div class="err" id="j-err"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Room not found -->
+  <section class="screen" id="s-missing">
+    <div class="center">
+      <div class="card">
+        <h1>Chat not found</h1>
+        <p>This link doesn't point to a chat that exists. Ask your friend to send it again, or start your own.</p>
+        <button class="btn" id="m-new">Start a new chat</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chat -->
+  <section class="screen" id="s-chat">
+    <header>
+      <div class="avatar" id="h-avatar">C</div>
+      <div class="hinfo" id="h-info" style="cursor:pointer">
+        <div class="hname" id="h-name">Chat</div>
+        <div class="hsub" id="h-sub">connecting…</div>
+      </div>
+      <button class="iconbtn" id="h-share" title="Invite friends" aria-label="Invite friends">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M15 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2zm9 4c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg>
+      </button>
+    </header>
+    <div id="conn">Reconnecting…</div>
+    <div id="messages" aria-live="polite"></div>
+    <footer>
+      <div class="inputwrap"><textarea id="input" rows="1" placeholder="Message" maxlength="4000"></textarea></div>
+      <button id="send" aria-label="Send">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M1.1 21.8 23 12 1.1 2.2 1.1 9.8 16.8 12 1.1 14.2z"/></svg>
+      </button>
+    </footer>
+
+    <div class="sheet" id="sheet">
+      <div class="panel">
+        <h2>Invite friends</h2>
+        <p>Send this link. Anyone who opens it can pick a name and join this chat.</p>
+        <div class="linkbox"><input id="share-link" readonly><button id="copy">Copy</button></div>
+        <button class="btn" id="native-share" style="display:none;margin-bottom:16px">Share link…</button>
+        <h2 style="font-size:15px">Online now</h2>
+        <ul class="people" id="people"></ul>
+        <button class="btn ghost" id="sheet-close">Close</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const roomId = params.get('room');
+  const base = location.origin + location.pathname;            // works behind a path-prefix proxy
+  const apiBase = location.pathname.replace(/[^/]*$/, '');     // directory of this page
+  const COLORS = ['#e17076','#7bc862','#e5a64e','#65aadd','#a695e7','#ee7aae','#6ec9cb','#faa774','#35a2b4','#c27c0e'];
+
+  let uid = localStorage.getItem('wa_uid');
+  if (!uid) { uid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('wa_uid', uid); }
+
+  const show = id => { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); };
+  const colorFor = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+  const initials = n => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+  const time = ts => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const dayLabel = ts => {
+    const d = new Date(ts), t = new Date(), y = new Date(); y.setDate(t.getDate() - 1);
+    if (d.toDateString() === t.toDateString()) return 'Today';
+    if (d.toDateString() === y.toDateString()) return 'Yesterday';
+    return d.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  const roomLink = id => base + '?room=' + encodeURIComponent(id);
+  const savedName = () => localStorage.getItem('wa_name') || '';
+
+  // ---------- routing ----------
+  async function boot() {
+    if (!roomId) {
+      $('c-name').value = savedName();
+      show('s-create');
+      return;
+    }
+    let info;
+    try {
+      const r = await fetch(apiBase + 'api/rooms/' + encodeURIComponent(roomId), { cache: 'no-store' });
+      if (r.status === 404) return show('s-missing');
+      info = await r.json();
+    } catch { info = { name: 'Chat' }; }
+    const name = localStorage.getItem('wa_name_' + roomId);
+    if (name) return startChat(info, name);
+    $('j-title').textContent = 'Join “' + info.name + '”';
+    $('j-name').value = savedName();
+    show('s-join');
+    setTimeout(() => $('j-name').focus(), 50);
+    const go = () => {
+      const n = $('j-name').value.trim();
+      if (!n) { $('j-err').textContent = 'Please type a name.'; return; }
+      localStorage.setItem('wa_name', n); localStorage.setItem('wa_name_' + roomId, n);
+      startChat(info, n);
+    };
+    $('j-go').onclick = go;
+    $('j-name').onkeydown = e => { if (e.key === 'Enter') go(); };
+  }
+
+  $('m-new').onclick = () => { location.href = base; };
+
+  async function createRoom() {
+    const roomName = $('c-room').value.trim() || 'Chat';
+    const n = $('c-name').value.trim();
+    if (!n) { $('c-err').textContent = 'Please type your name.'; return; }
+    $('c-go').disabled = true;
+    try {
+      const r = await fetch(apiBase + 'api/rooms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: roomName }) });
+      if (!r.ok) throw 0;
+      const room = await r.json();
+      localStorage.setItem('wa_name', n); localStorage.setItem('wa_name_' + room.id, n);
+      sessionStorage.setItem('wa_justcreated', room.id);
+      location.href = roomLink(room.id);
+    } catch { $('c-err').textContent = 'Could not create the chat. Try again.'; $('c-go').disabled = false; }
+  }
+  $('c-go').onclick = createRoom;
+  $('c-name').onkeydown = $('c-room').onkeydown = e => { if (e.key === 'Enter') createRoom(); };
+
+  // ---------- chat ----------
+  let ws, me, online = [], typers = new Map(), lastRow = null, lastDay = null, retry = 0;
+  const pending = new Map(); // cid -> element
+  const seen = new Set();
+
+  function startChat(info, name) {
+    show('s-chat');
+    $('h-name').textContent = info.name; document.title = info.name + ' · Chat';
+    $('h-avatar').textContent = initials(info.name);
+    $('share-link').value = roomLink(roomId);
+    if (navigator.share) $('native-share').style.display = 'block';
+    connect(name);
+    if (sessionStorage.getItem('wa_justcreated') === roomId) {
+      sessionStorage.removeItem('wa_justcreated');
+      openSheet();
+    }
+  }
+
+  function connect(name) {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(proto + '//' + location.host + apiBase + 'ws');
+    ws.onopen = () => { retry = 0; ws.send(JSON.stringify({ t: 'join', room: roomId, name, uid })); };
+    ws.onmessage = ev => handle(JSON.parse(ev.data));
+    ws.onclose = () => {
+      $('conn').classList.add('on'); $('h-sub').textContent = 'connecting…';
+      setTimeout(() => connect(name), Math.min(1000 * 2 ** retry++, 10000));
+    };
+  }
+
+  function handle(d) {
+    if (d.t === 'joined') {
+      me = d.me; $('conn').classList.remove('on');
+      $('messages').innerHTML = ''; lastRow = null; lastDay = null; seen.clear();
+      d.history.forEach(m => render(m));
+      pending.forEach((el, cid) => { if (!seen.has(cid)) $('messages').appendChild(el); });
+      setOnline(d.online); scrollDown(true);
+      // resend anything typed while offline
+      pending.forEach((el, cid) => ws.send(JSON.stringify({ t: 'msg', text: el.dataset.text, cid })));
+    } else if (d.t === 'message') {
+      const atBottom = nearBottom();
+      render(d.msg);
+      if (atBottom || d.msg.from === me?.id) scrollDown();
+    } else if (d.t === 'online') setOnline(d.online);
+    else if (d.t === 'typing') {
+      if (d.user.id === me?.id) return;
+      clearTimeout(typers.get(d.user.id)?.timer);
+      if (d.on) typers.set(d.user.id, { name: d.user.name, timer: setTimeout(() => { typers.delete(d.user.id); updateSub(); }, 5000) });
+      else typers.delete(d.user.id);
+      updateSub();
+    } else if (d.t === 'error' && d.error === 'not_found') { ws.onclose = null; ws.close(); show('s-missing'); }
+  }
+
+  function setOnline(list) { online = list; updateSub(); renderPeople(); }
+  function updateSub() {
+    const sub = $('h-sub');
+    if (typers.size) {
+      const names = [...typers.values()].map(t => t.name);
+      sub.textContent = names.length === 1 ? names[0] + ' is typing…' : names.join(', ') + ' are typing…';
+      sub.classList.add('typing'); return;
+    }
+    sub.classList.remove('typing');
+    const others = online.filter(u => u.id !== me?.id).map(u => u.name);
+    sub.textContent = others.length ? 'online: You, ' + others.join(', ') : 'Only you are here · tap the invite icon to share';
+  }
+  function renderPeople() {
+    const ul = $('people'); ul.innerHTML = '';
+    online.forEach(u => {
+      const li = document.createElement('li');
+      const av = document.createElement('div'); av.className = 'avatar'; av.style.background = colorFor(u.id); av.textContent = initials(u.name);
+      const nm = document.createElement('span'); nm.textContent = u.id === me?.id ? u.name + ' (you)' : u.name;
+      const dot = document.createElement('span'); dot.className = 'dot';
+      li.append(av, nm, dot); ul.appendChild(li);
+    });
+  }
+
+  const TICK = '<svg class="tick" viewBox="0 0 16 11"><path fill="#53bdeb" d="M11.07.65 10.4.13a.37.37 0 0 0-.52.06L4.5 7.01 2.2 4.82a.37.37 0 0 0-.52.01l-.6.62a.37.37 0 0 0 0 .52l3.2 3.06c.16.15.4.13.53-.04L11.13 1.17a.37.37 0 0 0-.06-.52zm3.9 0-.67-.52a.37.37 0 0 0-.52.06L8.4 7.01l-.65-.62-.95 1.21 1.4 1.34c.16.15.4.13.53-.04l6.32-7.73a.37.37 0 0 0-.07-.52z"/></svg>';
+
+  function bubble(m, mine) {
+    const row = document.createElement('div'); row.className = 'row' + (mine ? ' mine' : '');
+    const b = document.createElement('div'); b.className = 'bubble';
+    row._from = m.from;
+    const newGroup = !lastRow || lastRow._from !== m.from || m.ts - lastRow._ts > 5 * 60 * 1000;
+    if (newGroup) { row.classList.add('gap'); b.classList.add('tail'); if (!mine) { const w = document.createElement('div'); w.className = 'who'; w.style.color = colorFor(m.from); w.textContent = m.name; b.appendChild(w); } }
+    const t = document.createElement('span'); t.textContent = m.text; b.appendChild(t);
+    const meta = document.createElement('span'); meta.className = 'meta'; meta.innerHTML = '<span></span>' + (mine ? TICK : '');
+    meta.firstChild.textContent = time(m.ts); b.appendChild(meta);
+    row.appendChild(b); row._ts = m.ts; lastRow = row;
+    return row;
+  }
+
+  function dayDivider(ts) {
+    const label = dayLabel(ts);
+    if (label === lastDay) return;
+    lastDay = label;
+    const d = document.createElement('div'); d.className = 'system day'; const s = document.createElement('span'); s.textContent = label; d.appendChild(s);
+    $('messages').appendChild(d); lastRow = null;
+  }
+
+  function render(m) {
+    if (m.id && seen.has(m.id)) return;
+    seen.add(m.id); if (m.cid) seen.add(m.cid);
+    dayDivider(m.ts);
+    if (m.type === 'system') {
+      const d = document.createElement('div'); d.className = 'system notice'; const s = document.createElement('span'); s.textContent = m.text; d.appendChild(s);
+      $('messages').appendChild(d); lastRow = null; return;
+    }
+    const mine = m.from === (me?.id || uid);
+    if (mine && m.cid && pending.has(m.cid)) {
+      // confirm the optimistic bubble in place
+      const el = pending.get(m.cid); pending.delete(m.cid); el.classList.remove('pending');
+      if (el.isConnected) return;
+    }
+    $('messages').appendChild(bubble(m, mine));
+  }
+
+  function send() {
+    const text = $('input').value.trim();
+    if (!text) return;
+    const cid = Math.random().toString(36).slice(2, 12);
+    dayDivider(Date.now());
+    const row = bubble({ from: me?.id || uid, name: me?.name, text, ts: Date.now() }, true);
+    row.classList.add('pending'); row.dataset.text = text;
+    pending.set(cid, row); $('messages').appendChild(row); scrollDown();
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'msg', text, cid }));
+    $('input').value = ''; autosize(); stopTyping(); $('input').focus();
+  }
+
+  // typing indicator
+  let typingOn = false, typingTimer;
+  function stopTyping() { clearTimeout(typingTimer); if (typingOn && ws?.readyState === 1) ws.send(JSON.stringify({ t: 'typing', on: false })); typingOn = false; }
+  $('input').addEventListener('input', () => {
+    autosize();
+    if (!$('input').value.trim()) return stopTyping();
+    if (!typingOn && ws?.readyState === 1) { ws.send(JSON.stringify({ t: 'typing', on: true })); typingOn = true; }
+    clearTimeout(typingTimer); typingTimer = setTimeout(stopTyping, 2500);
+  });
+  $('input').addEventListener('keydown', e => {
+    // Enter sends on desktop; on phones Enter makes a new line and the button sends
+    if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); send(); }
+  });
+  $('send').addEventListener('mousedown', e => e.preventDefault()); // keep keyboard open on phones
+  $('send').onclick = send;
+  function autosize() { const i = $('input'); i.style.height = 'auto'; i.style.height = Math.min(i.scrollHeight, 120) + 'px'; }
+
+  const nearBottom = () => { const m = $('messages'); return m.scrollHeight - m.scrollTop - m.clientHeight < 120; };
+  const scrollDown = () => { const m = $('messages'); requestAnimationFrame(() => { m.scrollTop = m.scrollHeight; }); };
+
+  // share sheet
+  function openSheet() { renderPeople(); $('sheet').classList.add('on'); }
+  $('h-share').onclick = openSheet; $('h-info').onclick = openSheet;
+  $('sheet-close').onclick = () => $('sheet').classList.remove('on');
+  $('sheet').onclick = e => { if (e.target.id === 'sheet') $('sheet').classList.remove('on'); };
+  $('copy').onclick = async () => {
+    const v = $('share-link').value;
+    try { await navigator.clipboard.writeText(v); } catch { $('share-link').select(); document.execCommand('copy'); }
+    $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500);
+  };
+  $('native-share').onclick = () => navigator.share({ title: 'Join my chat', text: 'Join my chat:', url: $('share-link').value }).catch(() => {});
+
+  boot();
+})();
+</script>
+</body>
+</html>
