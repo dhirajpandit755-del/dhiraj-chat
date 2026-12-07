@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#075E54">
-<title>Chat</title>
+<title>Dhiraj</title>
+<link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%2325D366'/><path d='M10 22l1.2-3.6A7 7 0 1 1 14 21z' fill='white'/></svg>">
 <style>
   :root{
@@ -22,7 +23,10 @@
   .screen.on{display:flex}
 
   /* welcome / name card */
-  .center{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(var(--green) 0 160px, var(--bg) 160px)}
+  .brand{position:absolute;top:max(18px, env(safe-area-inset-top));left:0;right:0;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font-size:22px;font-weight:700;letter-spacing:.3px}
+  .brand img{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#fff}
+  .logo img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+  .center{position:relative;flex:1;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(var(--green) 0 160px, var(--bg) 160px)}
   .card{background:#fff;border-radius:12px;padding:28px 24px;width:100%;max-width:380px;box-shadow:0 2px 12px rgba(0,0,0,.12);text-align:center}
   .logo{width:64px;height:64px;border-radius:50%;background:var(--accent);display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px}
   .card h1{font-size:22px;margin:4px 0 6px;font-weight:600}
@@ -99,9 +103,10 @@
   <!-- Create a chat -->
   <section class="screen" id="s-create">
     <div class="center">
+      <div class="brand"><img class="brand-logo" alt="" style="display:none"><span>Dhiraj</span></div>
       <div class="card">
         <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg></div>
-        <h1>Start a chat</h1>
+        <h1>Start a chat on Dhiraj</h1>
         <p>Create a chat room, then send the link to your friends. They just open it and pick a name.</p>
         <input id="c-room" maxlength="60" placeholder="Chat name (e.g. Friends)" autocomplete="off">
         <input id="c-name" maxlength="30" placeholder="Your name" autocomplete="off">
@@ -114,10 +119,11 @@
   <!-- Join by link -->
   <section class="screen" id="s-join">
     <div class="center">
+      <div class="brand"><img class="brand-logo" alt="" style="display:none"><span>Dhiraj</span></div>
       <div class="card">
         <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0h-1a4.2 4.2 0 0 1 2 3.5V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg></div>
         <h1 id="j-title">Join chat</h1>
-        <p>You've been invited. Pick a name so others know who you are.</p>
+        <p>You've been invited to chat on Dhiraj. Pick a name so others know who you are.</p>
         <input id="j-name" maxlength="30" placeholder="Your name" autocomplete="off">
         <button class="btn" id="j-go">Join</button>
         <div class="err" id="j-err"></div>
@@ -128,6 +134,7 @@
   <!-- Room not found -->
   <section class="screen" id="s-missing">
     <div class="center">
+      <div class="brand"><img class="brand-logo" alt="" style="display:none"><span>Dhiraj</span></div>
       <div class="card">
         <h1>Chat not found</h1>
         <p>This link doesn't point to a chat that exists. Ask your friend to send it again, or start your own.</p>
@@ -251,7 +258,7 @@
 
   function startChat(info, name) {
     show('s-chat');
-    $('h-name').textContent = info.name; document.title = info.name + ' · Chat';
+    $('h-name').textContent = info.name; document.title = info.name + ' · Dhiraj';
     $('h-avatar').textContent = initials(info.name);
     $('share-link').value = roomLink(roomId);
     if (navigator.share) $('native-share').style.display = 'block';
@@ -402,6 +409,15 @@
     $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy', 1500);
   };
   $('native-share').onclick = () => navigator.share({ title: 'Join my chat', text: 'Join my chat:', url: $('share-link').value }).catch(() => {});
+
+  // custom logo: drop public/logo.png in and it is used everywhere
+  const lg = new Image();
+  lg.onload = () => {
+    document.querySelectorAll('.logo').forEach(el => { el.innerHTML = ''; const i = new Image(); i.src = lg.src; i.alt = 'Dhiraj'; el.appendChild(i); el.style.background = '#fff'; });
+    document.querySelectorAll('.brand-logo').forEach(el => { el.src = lg.src; el.style.display = 'block'; });
+    document.querySelector('link[rel=icon]').href = lg.src;
+  };
+  lg.src = apiBase + 'logo.png';
 
   boot();
 })();
